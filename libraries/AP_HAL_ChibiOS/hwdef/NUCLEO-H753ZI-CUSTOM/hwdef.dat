@@ -1,0 +1,253 @@
+# hw definition file for processing by chibios_hwdef.py
+# NUCLEO-H753ZI-CUSTOM (STM32H753ZI, 2MB flash)
+
+# =====================================================
+# 1. MCU y reloj
+# =====================================================
+MCU STM32H7xx STM32H753xx
+CHIP STM32H753xx
+
+OSCILLATOR_HZ 8000000
+define STM32_HSE_BYPASS
+
+# ChibiOS system timer
+STM32_ST_USE_TIMER 12
+define CH_CFG_ST_RESOLUTION 16
+
+APJ_BOARD_ID 7530
+APJ_BOARD_NAME "NUCLEO-H753ZI-CUSTOM"
+
+# =====================================================
+# 2. Memoria y bootloader (debe coincidir con hwdef-bl)
+# =====================================================
+
+FLASH_SIZE_KB   2048
+
+# El bootloader esta en el inicio de la flash y ocupa 128 KB
+# reserve space for bootloader
+FLASH_RESERVE_START_KB 128
+
+# Indicar que usa el bootloader
+# define HAL_USE_BOOTLOADER 1
+
+# RAM total del H753ZI (aprox 1024 KB)
+RAM_TOTAL_KB 1024
+
+# Tamaños de stack recomendados para H753ZI
+# define CHIBIOS_STACKSIZE_MAIN   4096
+# define CHIBIOS_STACKSIZE_ISR    2048
+
+# =====================================================
+# 3. ChibiOS / HAL
+# =====================================================
+
+# Usamos HAL de ChibiOS
+define CHIBIOS_HAL      1
+define USE_C_HAL        1
+
+# Habilitar watchdog del sistema
+# define CHIBIOS_USE_WDG  1
+
+# No usamos ADC internos en este diseño
+# define HAL_USE_ADC FALSE
+
+# Log de hardfault util mientras estamos debuggeando
+# define HAL_ENABLE_HARDFAULT_LOGGING 1
+
+# El STM32H7 tiene FPU, activar soporte
+# define CMSIS_USE_FPU 1
+
+# Endianness (todos los STM32 son little endian)
+# define TARGET_LITTLE_ENDIAN 1
+
+# Activar MMU/MPU para memoria segura y cache del H7
+# define CHIBIOS_USE_MPU 1
+# define CHIBIOS_USE_CACHE 1
+
+# --- Persistent storage for parameters ---
+define HAL_STORAGE_SIZE 32768
+define STORAGE_FLASH_PAGE 14
+
+
+# =====================================================
+# 4. Consola y puertos seriales
+# =====================================================
+
+# Consola principal por USB (OTG FS)
+CONSOLE_DEVICE  USB
+CONSOLE_BAUD    115200
+
+# Orden logico de seriales para ArduPilot
+# (GPS en UART4, otros libres, USB al final)
+SERIAL_ORDER USART3 UART4 UART7 UART8 OTG1
+
+# Orden lógico de I2C
+I2C_ORDER I2C1
+
+# =====================================================
+# 5. Pines básicos: SWD y USB
+# =====================================================
+
+# SWD para debug con ST-LINK
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
+
+# Reset pin
+NRST NRST
+
+# USB FS (OTG1) - mismo OTG1 que en hwdef-bl.dat
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+
+PA9 VBUS INPUT OPENDRAIN
+
+
+# -----------------------------
+# Power pins (solo declaración)
+# -----------------------------
+3V3  POWER
+5V   POWER
+GND  POWER
+
+# =====================================================
+# 6. Buses y pines que ya definimos
+# =====================================================
+
+# -----------------------------
+# SPI1 - IMUs + magnetómetro
+# -----------------------------
+# ICM-42688-P   -> CS en PD14
+# ICM-20948     -> CS en PD15
+# MMC5983MA     -> CS en PB0
+
+PA5 SPI1_SCK    SPI1
+PA6 SPI1_MISO   SPI1
+PB5 SPI1_MOSI   SPI1
+
+PD14 IMU1_CS    CS
+PD15 IMU2_CS    CS
+PB0  MAG_CS     CS
+
+# Dispositivos en SPI1
+SPIDEV icm42688 SPI1 DEVID1 IMU1_CS MODE3 2*MHZ 8*MHZ
+SPIDEV icm20948 SPI1 DEVID2 IMU2_CS MODE3 4*MHZ 8*MHZ
+SPIDEV mmc5983  SPI1 DEVID3 MAG_CS  MODE0 1*MHZ 1*MHZ
+
+# -----------------------------
+# I2C1 - BMP581 + MS4525DO
+# -----------------------------
+
+PB6 I2C1_SCL I2C1
+PB7 I2C1_SDA I2C1
+
+# -----------------------------
+# USART3 - CONSOLA
+# -----------------------------
+
+PD8 USART3_TX USART3
+PD9 USART3_RX USART3
+
+# -----------------------------
+# UART4 - GPS NEO-M9N-00B
+# -----------------------------
+
+PB9 UART4_TX UART4
+PB8 UART4_RX UART4
+
+# -----------------------------
+# UART7 - libre (telemetría, debug, etc.)
+# -----------------------------
+
+PB4 UART7_TX UART7
+PB3 UART7_RX UART7
+
+# -----------------------------
+# UART8 - libre
+# -----------------------------
+
+PE1 UART8_TX UART8
+PE0 UART8_RX UART8
+
+# =====================================================
+# 7. Sensors definition (IMU, MAG, BARO, ARSPD, GPS)
+# =====================================================
+
+# -----------------------------------------------------
+# IMU1 — ICM-42688-P (IMU principal) en SPI1 CS1
+# -----------------------------------------------------
+
+IMU Invensensev3 SPI:icm42688 ROTATION_NONE
+
+# -----------------------------------------------------
+# IMU2 — ICM-20948 (IMU secundaria) en SPI1 CS2
+# -----------------------------------------------------
+
+IMU Invensensev2 SPI:icm20948 ROTATION_NONE
+
+# -----------------------------------------------------
+# MAG1 — MMC5983MA (Magnetómetro externo) en SPI1 CS3
+# -----------------------------------------------------
+
+COMPASS MMC5XX3 SPI:mmc5983 false ROTATION_NONE
+
+# -----------------------------------------------------
+# BARO1 — BMP581 en I2C1
+# -----------------------------------------------------
+
+BARO BMP581 I2C:0:0x46
+
+# -----------------------------------------------------
+# Airspeed — MS4525DO en I2C1
+# -----------------------------------------------------
+
+ARSPD 1
+ARSPD_TYPE      MS4525DO
+ARSPD_I2C_BUS   I2C1
+ARSPD_I2C_ADDR  0x28
+ARSPD_RANGE     1
+
+# -----------------------------------------------------
+# GPS1 — NEO-M9N-00B por UART4
+# -----------------------------------------------------
+
+GPS 1
+GPS_TYPE        UBLOX
+GPS_SERIAL      UART4
+
+# =====================================================
+# 8. PWM outputs (motors) — using TIM1 and TIM8
+# =====================================================
+
+# -----------------------------
+# TIM1 → MOT1..MOT4 (PE9, PE11, PE13, PE14)
+# -----------------------------
+
+PE9  TIM1_CH1 TIM1 PWM(1)   # MOT1
+PE11 TIM1_CH2 TIM1 PWM(2)   # MOT2
+PE13 TIM1_CH3 TIM1 PWM(3)   # MOT3
+PE14 TIM1_CH4 TIM1 PWM(4)   # MOT4
+
+
+# -----------------------------
+# TIM8 → MOT5..MOT8 (PC6, PC7, PC8, PC9)
+# -----------------------------
+
+PC6 TIM8_CH1 TIM8 PWM(5)    # MOT5
+PC7 TIM8_CH2 TIM8 PWM(6)    # MOT6
+PC8 TIM8_CH3 TIM8 PWM(7)    # MOT7
+PC9 TIM8_CH4 TIM8 PWM(8)    # MOT8
+
+# =====================================================
+# 9. LEDs and User button
+# =====================================================
+
+# LED de estado principal (rojo)
+PB14   LED OUTPUT
+
+
+# --- ADC DISABLE (board has no analog inputs) ---
+define HAL_USE_ADC FALSE
+define HAL_ADC_ENABLED 0
+define CHIBIOS_ADC_ENABLED FALSE
+# keep DMA definition to satisfy ChibiOS headers even with ADC disabled
+define STM32_ADC_ADC12_DMA_STREAM STM32_DMA_STREAM_ID(1, 0)

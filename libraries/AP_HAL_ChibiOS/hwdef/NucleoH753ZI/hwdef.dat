@@ -8,23 +8,22 @@
 #
 #   Ethernet: Disabled - pins repurposed for UART4 and other functions
 #
-# PWM Outputs (14 total, all TIMx_CHy from tables):
-#   Motors (8):
-#     PE9  - MOTOR1  (TIM1_CH1)
-#     PE11 - MOTOR2  (TIM1_CH2)
-#     PE13 - MOTOR3  (TIM1_CH3)
-#     PE14 - MOTOR4  (TIM1_CH4)
-#     PD12 - MOTOR5  (TIM4_CH1)
-#     PD13 - MOTOR6  (TIM4_CH2)
-#     PB4  - MOTOR7  (TIM3_CH1)
-#     PB5  - MOTOR8  (TIM3_CH2)
-#   Servos (6):
-#     PB0   - SERVO1 (TIM3_CH3)
-#     PB1   - SERVO2 (TIM3_CH4)
-#     PB10  - SERVO4 (TIM2_CH3)
-#     PB14  - SERVO5 (TIM1_CH2N)
-#     PB15  - SERVO6 (TIM1_CH3N)
-#   Missing: SERVO7, SERVO8, PWM(11)
+# PWM Outputs (12 total for Plane configuration, all TIMx_CHy from tables):
+#   Motor (1):
+#     PE9  - THROTTLE  (TIM1_CH1)
+#   Servos (7):
+#     PE11 - AILERON_L   (TIM1_CH2)
+#     PE13 - AILERON_R   (TIM1_CH3)
+#     PE14 - ELEVATOR    (TIM1_CH4)
+#     PD12 - RUDDER      (TIM4_CH1)
+#     PD13 - FLAPS14     (TIM4_CH2)
+#     PB4  - FLAPS23     (TIM3_CH1)
+#     PB0  - AUX1        (TIM3_CH3)
+#   AUX (4):
+#     PB1  - AUX2 (TIM3_CH4)
+#     PB10 - AUX3 (TIM2_CH3)
+#     PB14 - AUX4 (TIM1_CH2N)
+#     PB15 - AUX5 (TIM1_CH3N)
 #
 # UARTs (8 available, all from tables):
 #   USART2:  PA2 (TX), PA3 (RX)   # CHANGED from PD5/PD6
@@ -39,8 +38,8 @@
 #   CAN1: PD0 (RX), PD1 (TX)
 #
 # SPI Buses (per tables):
-#   SPI1: PA5 (SCK), PA6 (MISO), PA7 (MOSI)  # Missing PA4 (NSS)
-#   (SPI2/SPI3 not used - pins available for other functions)
+#   SPI1: PA5 (SCK), PA6 (MISO), PB5 (MOSI), PD14 (IMU_CS for ICM-42688)
+#   SPI3: PC10 (SCK), PC11 (MISO), PC12 (MOSI), PA4 (SDCARD_CS)
 #
 # Analog Inputs:
 #   PC4 (BAT_VOLTAGE), PC5 (BAT_CURRENT)  # CHANGED from PC15/PD4
@@ -51,13 +50,13 @@
 #
 # Free GPIOs (from tables, not reserved or assigned above):
 #   PC1, PC2, PC3, PC13, PC14, PD5, PD6, PD7, PE4, PE5, PE6, PF2, PF3, PF4, PF5, PF10
-#   PG0, PG1, PG2, PG4, PG5, PG8, PG9, PG10, PG12, PG13, PG14, PG15, PA4
+#   PG0, PG1, PG4, PG5, PG8, PG9, PG10, PG12, PG13, PG14, PG15
 #   (Check datasheet for any additional restrictions)
 #
-# PIN CONFLICTS IDENTIFIED:
-#   - PA4: Used for both SPI1_NSS and USER_GPIO37
-#   - PD5/PD6: Listed as USART2 in summary but assigned as GPIO in actual config
-#   - Missing PWM(11) in sequence
+# PIN NOTES:
+#   - PA4: Configured as SDCARD_CS for microSD via SPI3
+#   - PD5/PD6: Assigned as GPIO27/GPIO28 (USART2 uses PA2/PA3 instead)
+#   - All PWM outputs sequential and properly mapped for Plane configuration
 #
 # All assignments are board-compliant and avoid reserved/special pins.
 # =============================================================
@@ -73,6 +72,12 @@ APJ_BOARD_ID AP_HW_NUCLEO_H753ZI
 # crystal frequency
 OSCILLATOR_HZ 8000000
 
+# Configuración de Memoria y Stack para H7 (CRÍTICO)
+# Aumentamos el stack principal y el de almacenamiento para evitar desbordes
+MAIN_STACK 0x800
+IDLE_STACK 0x400
+define HAL_STORAGE_THREAD_STACK_SIZE 8192
+
 # ChibiOS system timer
 STM32_ST_USE_TIMER 12
 define CH_CFG_ST_RESOLUTION 16
@@ -84,8 +89,11 @@ FLASH_SIZE_KB 2048
 FLASH_RESERVE_START_KB 128
 
 # space to reserve for storage
+# move storage to last flash sector so the firmware can use ~1.75 MB
+# (was page 7 -> only 768 KB available, causing link overflow)
 STORAGE_FLASH_PAGE 14
-define HAL_STORAGE_SIZE 32768
+define HAL_STORAGE_SIZE 16384
+define HAL_STORAGE_RESERVE_FULL_SECTOR 1
 
 # default to all pins low to avoid ESD issues
 DEFAULTGPIO OUTPUT LOW PULLDOWN
@@ -108,10 +116,7 @@ DEFAULTGPIO OUTPUT LOW PULLDOWN
 define HAL_ZCONFIG_COMMENTS "SB55 and SB62 must be soldered ON for Arduino compatibility"
 
 # order of UARTs (and USB)
-SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6 UART7 UART8
-
-# order of I2C buses
-I2C_ORDER I2C1
+SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6 UART7 
 
 # CN1 is ST-LINK/V3E for programming/debugging via USART3
 # CN13 is USB OTG_FS with VBUS sensing
@@ -121,22 +126,23 @@ I2C_ORDER I2C1
 # PA12 OTG_FS_DP OTG1
 
 # Debug
-# PA13 JTMS-SWDIO SWD
-# PA14 JTCK-SWCLK SWD
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
 
 # LEDs
-# PB0 LED_1 OUTPUT LOW # green LED
-# PE1 LED_2 OUTPUT LOW # yellow LED
-# PB14 LED_3 OUTPUT LOW # red LED
+PE1 LED_2 OUTPUT LOW # yellow LED
 
 # Note that SB76 must be ON for USB OTG_FS to work
 define HAL_USB_ENABLE_COMMENTS "SB76 must be ON for USB OTG_FS to work"
 
 
-
 # I2C buses (board-compliant)
 PB8  I2C1_SCL I2C1
 PB9  I2C1_SDA I2C1
+
+# order of I2C buses
+I2C_ORDER I2C1
+define HAL_I2C_INTERNAL_MASK 1
 
 define HAL_BLHELI_PASSTHROUGH_ENABLED 1
 define HAL_BLHELI_PASSTHROUGH_UART 3
@@ -148,57 +154,67 @@ define HAL_ESC_TELEMETRY_UART 1
 # UARTs 
 PB6  USART1_TX USART1
 PB7  USART1_RX USART1
+
 PA2  USART2_TX USART2
 PA3  USART2_RX USART2
+
 PD8  USART3_TX USART3
 PD9  USART3_RX USART3
+
 PA0  UART4_TX UART4
 PA1  UART4_RX UART4
+
 PB13 UART5_TX UART5
 PB12 UART5_RX UART5
+
 PC6  USART6_TX USART6
 PC7  USART6_RX USART6
+
 PE8  UART7_TX UART7
 PE7  UART7_RX UART7
-PE1  UART8_TX UART8
-PE0  UART8_RX UART8
 
-# PWM outputs
-PE9  TIM1_CH1 TIM1 PWM(1)
-PE11 TIM1_CH2 TIM1 PWM(2)
-PE13 TIM1_CH3 TIM1 PWM(3)
-PE14 TIM1_CH4 TIM1 PWM(4)
-PD12 TIM4_CH1 TIM4 PWM(5)
-PD13 TIM4_CH2 TIM4 PWM(6)
-PB4  TIM3_CH1 TIM3 PWM(7)
-PB5  TIM3_CH2 TIM3 PWM(8)
-PB0  TIM3_CH3 TIM3 PWM(9)
-PB1  TIM3_CH4 TIM3 PWM(10)
-PB10 TIM2_CH3 TIM2 PWM(13)
-PB14 TIM1_CH2N TIM1 PWM(14)
-PB15 TIM1_CH3N TIM1 PWM(15)
+# PE1  UART8_TX UART8
+# PE0  UART8_RX UART8
+
+# ------------------------------------------------------------------------------
+# PWM outputs (1 motor + 7 servos for Plane configuration)
+PE9  TIM1_CH1 TIM1 PWM(1)    # Throttle
+PE11 TIM1_CH2 TIM1 PWM(2)    # Control surface 1
+PE13 TIM1_CH3 TIM1 PWM(3)    # Control surface 2
+PE14 TIM1_CH4 TIM1 PWM(4)    # Control surface 3
+PD12 TIM4_CH1 TIM4 PWM(5)    # Control surface 4
+PD13 TIM4_CH2 TIM4 PWM(6)    # Control surface 5
+PB4  TIM3_CH1 TIM3 PWM(7)    # Control surface 6
+PB0  TIM3_CH3 TIM3 PWM(8)    # Control surface 7 (recovered from LED_1)
+PB1  TIM3_CH4 TIM3 PWM(9)    # AUX 1
+PB10 TIM2_CH3 TIM2 PWM(10)   # AUX 2
+PB14 TIM1_CH2N TIM1 PWM(11)  # AUX 3 (recovered from LED_3)
+PB15 TIM1_CH3N TIM1 PWM(12)  # AUX 4
 
 
 # CAN bus
 PD0 CAN1_RX CAN1
 PD1 CAN1_TX CAN1
 
+
 # SDMMC1 (SD card support)
-PC8  SDMMC1_D0 SDMMC1
-PC9  SDMMC1_D1 SDMMC1  
-PC10 SDMMC1_D2 SDMMC1
-PC11 SDMMC1_D3 SDMMC1
-PC12 SDMMC1_CK SDMMC1
-PD2  SDMMC1_CMD SDMMC1
+# PC8  SDMMC1_D0 SDMMC1
+# PC9  SDMMC1_D1 SDMMC1  
+# PC10 SDMMC1_D2 SDMMC1
+# PC11 SDMMC1_D3 SDMMC1
+# PC12 SDMMC1_CK SDMMC1
+# PD2  SDMMC1_CMD SDMMC1
+
 
 # SPI buses
-PA5  SPI1_SCK SPI1
+PA5  SPI1_SCK  SPI1
 PA6  SPI1_MISO SPI1
-PA7  SPI1_MOSI SPI1
+PB5  SPI1_MOSI SPI1   # D11 on this board revision
 
-
-
-
+PC10 SPI3_SCK  SPI3
+PC11 SPI3_MISO SPI3
+PC12 SPI3_MOSI SPI3
+PA4  SDCARD_CS CS
 
 
 # Free User GPIOs (Board-Compliant)
@@ -214,7 +230,9 @@ PC5  BAT_CURRENT ADC1_INP15 ADC1 SCALE(11)
 
 
 # ADC DMA stream definitions for STM32H753
-define STM32_ADC_ADC12_DMA_STREAM STM32_DMA_STREAM_ID(1, 0)
+# Avoid clashing with USART1_RX DMA (also on DMA1/stream0).  Use the
+# existing ADC1 stream (DMA1/stream7) for the ADC12 DMA engine.
+define STM32_ADC_ADC12_DMA_STREAM STM32_DMA_STREAM_ID(1, 7)
 
 # GPIO pins can be used for:
 # - RC Input/Output (RC7_FUNCTION, SERVO7_FUNCTION)
@@ -255,16 +273,55 @@ PD5  USER_GPIO27 OUTPUT OPENDRAIN HIGH GPIO(27) # PD5: USART2_TX, CAN1_TX, FMC_N
 PD6  USER_GPIO28 OUTPUT OPENDRAIN HIGH GPIO(28) # PD6: SPI3_MOSI, USART2_RX, CAN2_RX, I2S3_SDO, SDMMC2_CK, EVENT-OUT
 PD7  USER_GPIO29 OUTPUT OPENDRAIN HIGH GPIO(29) # PD7: SPI1_MOSI, I2S1_SDO, USART2_CK, SDMMC2_CMD, EVENT-OUT
 PC13 USER_GPIO30 OUTPUT OPENDRAIN HIGH GPIO(30) # PC13: EVENT-OUT
-PF2  USER_GPIO31 OUTPUT OPENDRAIN HIGH GPIO(31) # PF2: EVENT-OUT, FMC_A2, I2C2_SMBA
+PF2  GPS_PPS_IN INPUT FLOATING                 # PPS del GPS Ublox (M9N)
 PC14 USER_GPIO32 OUTPUT OPENDRAIN HIGH GPIO(32) # PC14: EVENT-OUT
 PE5  USER_GPIO33 OUTPUT OPENDRAIN HIGH GPIO(33) # PE5: DCMI_D6, DFSDM_CKIN3, FMC_A21, LCD_G0, SAI1_CK2, SAI1_SCK_A, SAI4_CK2, SAI4_SCK_A, SPI4_MISO, TIM15_CH1, TRACED2, EVENT-OUT
 PE6  USER_GPIO34 OUTPUT OPENDRAIN HIGH GPIO(34) # PE6: DCMI_D7, FMC_A22, LCD_G1, SAI1_D1, SAI1_SD_A, SAI2_MCK_B, SAI4_D1, SAI4_SD_A, SPI4_MOSI, TIM15_CH2, TIM1_BKIN2, TRACED3, EVENT-OUT
-PG2  USER_GPIO35 OUTPUT OPENDRAIN HIGH GPIO(35) # PG2: EVENT-OUT, FMC_A12, TIM8_BKIN
 PE4  USER_GPIO36 OUTPUT OPENDRAIN HIGH GPIO(36) # PE4: ADC1_INP15, ADC2_INP15, DFSDM_DATIN3, FMC_A20, LCD_G2, SAI1_D2, SAI4_D2, SPI4_MOSI, TIM15_CH2, TIM1_BKIN, TRACED1, EVENT-OUT
-PA4  USER_GPIO37 OUTPUT OPENDRAIN HIGH GPIO(37) # PA4: DCMI_HSYNC, EVENT-OUT, I2S1_WS, I2S3_WS, LCD_VSYNC, OTG_HS_SOF, SPI1_NSS, SPI3_NSS, SPI6_NSS, TIM5_ETR, USART2_CK
 
 # USB OTG_FS configuration (CN13 connector)
 PA11 OTG_FS_DM OTG1
 PA12 OTG_FS_DP OTG1
 PA9  VBUS INPUT OPENDRAIN      # Now free for your other use
 PA10 USB_FS_ID INPUT          # Now free for your other use
+
+
+# --- SECCIÓN DE SENSORES PERSONALIZADOS ---
+
+# 1. Configuración de Pines (GPIO)
+# PD14 como chip-select para el IMU SPI
+PD14 IMU_CS CS  # Primero definimos el pin físico
+PG2  MAG_CS CS  # CS dedicado al magnetómetro MMC5983-B en SPI1
+
+# 2. Configuración de Buses y Dispositivos
+# (Asegúrate de que SPI1 e I2C1 hayan sido definidos más arriba en el archivo)
+
+# Definimos el ICM en el bus SPI1
+SPIDEV icm42688 SPI1 DEVID1 IMU_CS MODE3 2*MHZ 8*MHZ
+SPIDEV mmc5983  SPI1 DEVID2 MAG_CS MODE0 1*MHZ 1*MHZ
+SPIDEV sdcard   SPI3 DEVID1 SDCARD_CS MODE0 400*KHZ 25*MHZ
+
+# 3. Declaración de Drivers
+# IMU (Usa el driver Invensensev3 para el ICM-42688-P)
+IMU Invensensev3 SPI:icm42688 ROTATION_NONE
+# IMU extra (ICM20948 por I2C en dirección 0x68; cambia a 0x69 si AD0 está a VCC)
+IMU Invensensev2 I2C:0:0x68 ROTATION_NONE
+
+# COMPASS integrado en el ICM20948 (AK09916 interno, bus I2C)
+COMPASS AK09916:probe_ICM20948_I2C 0 ROTATION_NONE
+COMPASS MMC5XX3 SPI:mmc5983 false ROTATION_NONE
+define AP_COMPASS_PROBING_ENABLED 1
+
+# filesystem setup on sdcard (FATFS over SPI)
+define HAL_OS_FATFS_IO 1
+
+# BARO (Usa el driver BMP581 en el bus I2C1, índice 0)
+BARO BMP581 I2C:0:0x47
+BARO BMP581 I2C:0:0x46
+
+# prototypes may have no baro
+define HAL_BARO_ALLOW_INIT_NO_BARO 1
+
+define HAL_DEFAULT_INS_FAST_SAMPLE 3
+
+# --- FIN DE SENSORES ---
