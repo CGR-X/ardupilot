@@ -1,0 +1,94 @@
+# =====================================================
+# Bootloader definition for NUCLEO-H753ZI-CUSTOM
+# MCU: STM32H753ZI (2MB Flash)
+# =====================================================
+
+# APJ_BOARD_ID (sin "define")
+APJ_BOARD_ID 7530
+APJ_BOARD_NAME "NUCLEO-H753ZI-CUSTOM"
+
+# -----------------------------------------------------
+# 1. MCU declaration
+# -----------------------------------------------------
+
+MCU STM32H7xx STM32H753xx
+CHIP STM32H753xx
+
+# -----------------------------------------------------
+# 2. Clock configuration
+#    HSE = 8 MHz from ST-LINK MCO (HSE bypass)
+# -----------------------------------------------------
+
+OSCILLATOR_HZ 8000000
+define STM32_HSE_BYPASS
+
+# -----------------------------------------------------
+# 3. Flash layout
+# -----------------------------------------------------
+
+# Tamaño total de flash del H753ZI
+FLASH_SIZE_KB           2048
+
+# Reserve 128 KB for bootloader image
+FLASH_RESERVE_START_KB  0
+
+# Firmware image is loaded at 128 KB offset
+FLASH_BOOTLOADER_LOAD_KB 128
+
+define HAL_USE_EMPTY_STORAGE 1
+define HAL_STORAGE_SIZE 16384
+
+define ENABLE_DFU_BOOT 1 
+
+# -----------------------------------------------------
+# 4. USB console (DFU/VCP)
+# -----------------------------------------------------
+
+# Solo usamos USB FS (OTG1) en el bootloader
+SERIAL_ORDER OTG1 USART3
+
+# USB FS pins
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+
+# Pin de detección de VBUS
+PA9  VBUS INPUT OPENDRAIN
+
+# UART3 (ST-LINK VCP)
+PD8 USART3_TX USART3
+PD9 USART3_RX USART3
+
+# -----------------------------------------------------
+# 5. USB IDs
+# -----------------------------------------------------
+USBID_VENDOR  0x1209
+USBID_PRODUCT 0x5740
+
+# -----------------------------------------------------
+# 6. Boot delay (DFU wait)
+# -----------------------------------------------------
+BOOT_DELAY_MS 500
+
+# -----------------------------------------------------
+# 7. SWD debug pins
+# -----------------------------------------------------
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
+
+# -----------------------------------------------------
+# 8. SPI chip-select pins forced HIGH in bootloader
+#    (Evita actividad de sensores durante el boot)
+# -----------------------------------------------------
+PD14 IMU1_CS CS       # ICM-42688-P
+PD15 IMU2_CS CS       # ICM-20948
+PB0  MAG_CS  CS       # MMC5983MA
+
+# -----------------------------------------------------
+# 9. Bootloader LED (optional)
+#    (se define en hwdef.dat)
+# -----------------------------------------------------
+# BOOTLOADER_LED <pin>
+
+# =====================================================
+# End of bootloader configuration
+# =====================================================
