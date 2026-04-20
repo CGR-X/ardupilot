@@ -139,17 +139,25 @@ l_noret luaD_throw (lua_State *L, int errcode) {
 int luaD_rawrunprotected (lua_State *L, Pfunc f, void *ud) {
   unsigned short oldnCcalls = L->nCcalls;
   struct lua_longjmp lj;
+#ifdef ARM_MATH_CM7
+  /*
+  ** Avoid changing SP with vpush/vpop here. This function relies on stack
+  ** locals across setjmp/longjmp and GCC may still address them by fixed
+  ** offsets, so we stash FPU regs into an explicit buffer instead.
+  */
+  uint32_t fpu_regs[16];
+#endif
   lj.status = LUA_OK;
   lj.previous = L->errorJmp;  /* chain new error handler */
   L->errorJmp = &lj;
 #ifdef ARM_MATH_CM7
-    __asm__("vpush {s16-s31}");
+    __asm__ volatile ("vstmia %0, {s16-s31}" : : "r"(fpu_regs) : "memory");
 #endif
   LUAI_TRY(L, &lj,
     (*f)(L, ud);
   );
 #ifdef ARM_MATH_CM7
-  __asm__("vpop {s16-s31}");
+  __asm__ volatile ("vldmia %0, {s16-s31}" : : "r"(fpu_regs) : "memory");
 #endif
   L->errorJmp = lj.previous;  /* restore old error handler */
   L->nCcalls = oldnCcalls;
@@ -811,5 +819,4 @@ int luaD_protectedparser (lua_State *L, ZIO *z, const char *name,
   L->nny--;
   return status;
 }
-
 

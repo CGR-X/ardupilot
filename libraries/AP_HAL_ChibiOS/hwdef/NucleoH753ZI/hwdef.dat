@@ -1,162 +1,93 @@
-# =============================================================
-# STM32H753ZI Nucleo - IO Summary (Flight Controller Mapping, Board-Compliant)
-# =============================================================
-#
-# I2C Buses (per official tables):
-#   I2C1: PB8 (SCL), PB9 (SDA)
-#   (I2C2/I2C3/I2C4 not used - pins available for other functions)
-#
-#   Ethernet: Disabled - pins repurposed for UART4 and other functions
-#
-# PWM Outputs (12 total for Plane configuration, all TIMx_CHy from tables):
-#   Motor (1):
-#     PE9  - THROTTLE  (TIM1_CH1)
-#   Servos (7):
-#     PE11 - AILERON_L   (TIM1_CH2)
-#     PE13 - AILERON_R   (TIM1_CH3)
-#     PE14 - ELEVATOR    (TIM1_CH4)
-#     PD12 - RUDDER      (TIM4_CH1)
-#     PD13 - FLAPS14     (TIM4_CH2)
-#     PB4  - FLAPS23     (TIM3_CH1)
-#     PB0  - AUX1        (TIM3_CH3)
-#   AUX (4):
-#     PB1  - AUX2 (TIM3_CH4)
-#     PB10 - AUX3 (TIM2_CH3)
-#     PB14 - AUX4 (TIM1_CH2N)
-#     PB15 - AUX5 (TIM1_CH3N)
-#
-# UARTs (8 available, all from tables):
-#   USART2:  PA2 (TX), PA3 (RX)   # CHANGED from PD5/PD6
-#   USART3:  PD8 (TX), PD9 (RX)
-#   UART4:   PA0 (TX), PA1 (RX)   # Enabled by removing Ethernet
-#   UART5:   PB13 (TX), PB12 (RX)
-#   USART6:  PC6 (TX), PC7 (RX)
-#   UART7:   PE8 (TX), PE7 (RX)   # SAI pins, but support UART
-#   UART8:   PE1 (TX), PE0 (RX)   # SAI pins, but support UART
-#
-# CAN Buses (per tables):
-#   CAN1: PD0 (RX), PD1 (TX)
-#
-# SPI Buses (per tables):
-#   SPI1: PA5 (SCK), PA6 (MISO), PB5 (MOSI), PD14 (IMU_CS for ICM-42688)
-#   SPI3: PC10 (SCK), PC11 (MISO), PC12 (MOSI), PA4 (SDCARD_CS)
-#
-# Analog Inputs:
-#   PC4 (BAT_VOLTAGE), PC5 (BAT_CURRENT)  # CHANGED from PC15/PD4
-#   (Other ADC pins available if needed)
-#
-# SD Card Support:
-#   SDMMC1: PC8, PC9, PC10, PC11, PC12, PD2
-#
-# Free GPIOs (from tables, not reserved or assigned above):
-#   PC1, PC2, PC3, PC13, PC14, PD5, PD6, PD7, PE4, PE5, PE6, PF2, PF3, PF4, PF5, PF10
-#   PG0, PG1, PG4, PG5, PG8, PG9, PG10, PG12, PG13, PG14, PG15
-#   (Check datasheet for any additional restrictions)
-#
-# PIN NOTES:
-#   - PA4: Configured as SDCARD_CS for microSD via SPI3
-#   - PD5/PD6: Assigned as GPIO27/GPIO28 (USART2 uses PA2/PA3 instead)
-#   - All PWM outputs sequential and properly mapped for Plane configuration
-#
-# All assignments are board-compliant and avoid reserved/special pins.
-# =============================================================
-# hw definition file for processing by chibios_hwdef.py
-# for NUCLEO-H753ZI board
+# archivo de definicion hw para chibios_hwdef.py
+# objetivo: NUCLEO-H753ZI (STM32H753)
 
-# MCU class and specific type
+# =============================================================
+# 1) Identidad de placa y reloj
+# =============================================================
+
 MCU STM32H7xx STM32H753xx
-
-# board ID for firmware load
 APJ_BOARD_ID AP_HW_NUCLEO_H753ZI
-
-# crystal frequency
 OSCILLATOR_HZ 8000000
+FLASH_SIZE_KB 2048
 
-# Configuración de Memoria y Stack para H7 (CRÍTICO)
-# Aumentamos el stack principal y el de almacenamiento para evitar desbordes
+# =============================================================
+# 2) Memoria, almacenamiento y runtime del kernel
+# =============================================================
+
+# Ajuste de stack para H7.
 MAIN_STACK 0x800
 IDLE_STACK 0x400
 define HAL_STORAGE_THREAD_STACK_SIZE 8192
 
-# ChibiOS system timer
+# Timer de sistema ChibiOS.
 STM32_ST_USE_TIMER 12
 define CH_CFG_ST_RESOLUTION 16
 
-# flash size
-FLASH_SIZE_KB 2048
-
-# reserve space for bootloader
+# Mapa de memoria flash.
 FLASH_RESERVE_START_KB 128
-
-# space to reserve for storage
-# move storage to last flash sector so the firmware can use ~1.75 MB
-# (was page 7 -> only 768 KB available, causing link overflow)
+# Ubica storage en el ultimo sector para dejar ~1.75MB al firmware.
 STORAGE_FLASH_PAGE 14
 define HAL_STORAGE_SIZE 16384
 define HAL_STORAGE_RESERVE_FULL_SECTOR 1
 
-# default to all pins low to avoid ESD issues
+# Pone pines en LOW por defecto para reducir riesgo ESD en arranque.
 DEFAULTGPIO OUTPUT LOW PULLDOWN
 
-# ST Zio connector configuration (CN7, CN8, CN9, CN10)
-# These connectors provide Arduino Uno V3 compatibility
-# and extended functionality through ST Zio extensions
-# Note: By default SB55 and SB62 are NOT soldered
-# For Arduino compatibility (required for ANY Arduino shields/pins):
-# - SB55 must be soldered ON
-# - SB62 must be soldered ON
-# - SB53/60/65 must be OFF for I2C on A4/A5 (CN9 pins 9/11)
+# =============================================================
+# 3) Notas de placa y orden global de interfaces
+# =============================================================
 
-# ST Zio pins are available through CN7-CN10
-# Arduino pin mapping is possible but requires solder bridges
-# Pins are defined here in their native ST Zio configuration
-
-
-# Note: These pins can be mapped to Arduino A0-A5 pins if SB55/SB62 are soldered
+# Notas ST Zio (CN7/CN8/CN9/CN10):
+# - SB55 y SB62 deben estar ON para compatibilidad Arduino.
+# - SB53/SB60/SB65 deben estar OFF para I2C en A4/A5.
 define HAL_ZCONFIG_COMMENTS "SB55 and SB62 must be soldered ON for Arduino compatibility"
 
-# order of UARTs (and USB)
-SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6 UART7 
-
-# CN1 is ST-LINK/V3E for programming/debugging via USART3
-# CN13 is USB OTG_FS with VBUS sensing
-# PA9 VBUS INPUT OPENDRAIN
-# PA10 USB_FS_ID INPUT # USB OTG ID pin
-# PA11 OTG_FS_DM OTG1
-# PA12 OTG_FS_DP OTG1
-
-# Debug
-PA13 JTMS-SWDIO SWD
-PA14 JTCK-SWCLK SWD
-
-# LEDs
-PE1 LED_2 OUTPUT LOW # yellow LED
-
-# Note that SB76 must be ON for USB OTG_FS to work
+# Nota USB OTG_FS (CN13).
 define HAL_USB_ENABLE_COMMENTS "SB76 must be ON for USB OTG_FS to work"
 
-
-# I2C buses (board-compliant)
-PB8  I2C1_SCL I2C1
-PB9  I2C1_SDA I2C1
-
-# order of I2C buses
+# Orden de puertos serie e I2C usado por HAL.
+SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 UART5 USART6 UART7
 I2C_ORDER I2C1
 define HAL_I2C_INTERNAL_MASK 1
 
+# Passthrough BLHeli y telemetria de ESC por UART.
 define HAL_BLHELI_PASSTHROUGH_ENABLED 1
 define HAL_BLHELI_PASSTHROUGH_UART 3
-# UART ESC support (for ESC telemetry via UART)
-# UART1 can be used for ESC telemetry
 define HAL_ESC_TELEMETRY_UART_ENABLED 1
 define HAL_ESC_TELEMETRY_UART 1
 
-# UARTs 
+# =============================================================
+# 4) Debug, LED y pines USB
+# =============================================================
+
+# Debug SWD.
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
+
+# LED de placa.
+PE1 LED_2 OUTPUT LOW
+
+# Pines USB OTG_FS (CN13).
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+PA9  VBUS INPUT OPENDRAIN
+PA10 USB_FS_ID INPUT
+
+# =============================================================
+# 5) Buses de comunicacion
+# =============================================================
+
+# I2C1 (mapeo compatible con la placa).
+PB8  I2C1_SCL I2C1
+PB9  I2C1_SDA I2C1
+
+# Mapeos UART/USART.
 PB6  USART1_TX USART1
 PB7  USART1_RX USART1
 
-PA2  USART2_TX USART2
-PA3  USART2_RX USART2
+# Mapeo original PA2/PA3, se deja solo como referencia:
+PD5  USART2_TX USART2
+PD6  USART2_RX USART2
 
 PD8  USART3_TX USART3
 PD9  USART3_RX USART3
@@ -173,155 +104,120 @@ PC7  USART6_RX USART6
 PE8  UART7_TX UART7
 PE7  UART7_RX UART7
 
+# UART8 opcional deshabilitado (PE1 usado como LED_2).
 # PE1  UART8_TX UART8
 # PE0  UART8_RX UART8
 
-# ------------------------------------------------------------------------------
-# PWM outputs (1 motor + 7 servos for Plane configuration)
-PE9  TIM1_CH1 TIM1 PWM(1)    # Throttle
-PE11 TIM1_CH2 TIM1 PWM(2)    # Control surface 1
-PE13 TIM1_CH3 TIM1 PWM(3)    # Control surface 2
-PE14 TIM1_CH4 TIM1 PWM(4)    # Control surface 3
-PD12 TIM4_CH1 TIM4 PWM(5)    # Control surface 4
-PD13 TIM4_CH2 TIM4 PWM(6)    # Control surface 5
-PB4  TIM3_CH1 TIM3 PWM(7)    # Control surface 6
-PB0  TIM3_CH3 TIM3 PWM(8)    # Control surface 7 (recovered from LED_1)
-PB1  TIM3_CH4 TIM3 PWM(9)    # AUX 1
-PB10 TIM2_CH3 TIM2 PWM(10)   # AUX 2
-PB14 TIM1_CH2N TIM1 PWM(11)  # AUX 3 (recovered from LED_3)
-PB15 TIM1_CH3N TIM1 PWM(12)  # AUX 4
-
-
-# CAN bus
+# Bus CAN.
 PD0 CAN1_RX CAN1
 PD1 CAN1_TX CAN1
 
+# SDMMC1 (tarjeta SD).
+PC8  SDMMC1_D0 SDMMC1
+PC9  SDMMC1_D1 SDMMC1
+PC10 SDMMC1_D2 SDMMC1
+PC11 SDMMC1_D3 SDMMC1
+PC12 SDMMC1_CK SDMMC1
+PD2  SDMMC1_CMD SDMMC1
 
-# SDMMC1 (SD card support)
-# PC8  SDMMC1_D0 SDMMC1
-# PC9  SDMMC1_D1 SDMMC1  
-# PC10 SDMMC1_D2 SDMMC1
-# PC11 SDMMC1_D3 SDMMC1
-# PC12 SDMMC1_CK SDMMC1
-# PD2  SDMMC1_CMD SDMMC1
-
-
-# SPI buses
+# Bus SPI1.
 PA5  SPI1_SCK  SPI1
 PA6  SPI1_MISO SPI1
-PB5  SPI1_MOSI SPI1   # D11 on this board revision
+PB5  SPI1_MOSI SPI1
 
-PC10 SPI3_SCK  SPI3
-PC11 SPI3_MISO SPI3
-PC12 SPI3_MOSI SPI3
-PA4  SDCARD_CS CS
+# Configuracion de filesystem en SD (FATFS sobre SDMMC1)
+define HAL_OS_FATFS_IO 1
+define FATFS_HAL_DEVICE SDCD1
 
+# =============================================================
+# 6) Salidas PWM (Plane: 1 motor + 7 superficies + 4 aux)
+# =============================================================
 
-# Free User GPIOs (Board-Compliant)
-# Freed up from I2C2/SPI2/ADC: PA3, PF3, PF5, PF10
-# (PB12, PB13 now used for UART5)
-# (PB10, PB14, PB15, PC0 now used for SERVO5-8)
-# (PA0, PA1 now used for UART4)
-# (PB12, PB13 now used for UART5)
-# (PA2, PA7, PC1, PC4, PC5, PB11 freed from Ethernet)
-# ADC inputs (battery monitoring) - repurposed from GPIO
+PE9  TIM1_CH1  TIM1 PWM(1)   # Throttle
+PE11 TIM1_CH2  TIM1 PWM(2)
+PE13 TIM1_CH3  TIM1 PWM(3)
+PE14 TIM1_CH4  TIM1 PWM(4)
+PD12 TIM4_CH1  TIM4 PWM(5)
+PD13 TIM4_CH2  TIM4 PWM(6)
+PB4  TIM3_CH1  TIM3 PWM(7)
+PB0  TIM3_CH3  TIM3 PWM(8)
+PB1  TIM3_CH4  TIM3 PWM(9)
+PB10 TIM2_CH3  TIM2 PWM(10)
+PB14 TIM1_CH2N TIM1 PWM(11)
+PB15 TIM1_CH3N TIM1 PWM(12)
+
+# =============================================================
+# 7) ADC / Monitoreo de energia
+# =============================================================
+
 PC4  BAT_VOLTAGE ADC1_INP14 ADC1 SCALE(11)
 PC5  BAT_CURRENT ADC1_INP15 ADC1 SCALE(11)
 
-
-# ADC DMA stream definitions for STM32H753
-# Avoid clashing with USART1_RX DMA (also on DMA1/stream0).  Use the
-# existing ADC1 stream (DMA1/stream7) for the ADC12 DMA engine.
+# Evita conflicto con DMA de USART1_RX (DMA1/stream0).
 define STM32_ADC_ADC12_DMA_STREAM STM32_DMA_STREAM_ID(1, 7)
 
-# GPIO pins can be used for:
-# - RC Input/Output (RC7_FUNCTION, SERVO7_FUNCTION)
-# - Safety switches (arming, kill, mode switches)
-# - Sensors (rangefinder trigger, camera shutter, gripper)
-# - Status indicators (LEDs, buzzer, relay)
-# - Communication (serial telemetry, CAN, I2C, SPI)
-# - Payload control (camera gimbal, landing gear, parachute)
-# - Development (debug output, test points, custom functions)
-# - Scripting (Lua script control, external triggers)
-# - Special IO: SONAR_TRIGGER, SONAR_ECHO, BUZZER, RELAY, SAFETY_SWITCH, ARMING_SWITCH
-# - Special IO: CAMERA_SHUTTER, CAMERA_FEEDBACK, GRIPPER, LANDING_GEAR, PARACHUTE
-# - Special IO: RANGEFINDER_TRIGGER, RANGEFINDER_ECHO, EXTERNAL_LED, EXTERNAL_RELAY
-# - Special IO: USER_BUTTON, USER_LED, USER_SWITCH, USER_INPUT, USER_OUTPUT
-# - Special IO: RC_INPUT, WS2812_LED, ONEWIRE, BUZZER, SAFETY_SWITCH, SONAR_ECHO
+# =============================================================
+# 8) Chip-select de sensores, dispositivos SPI y drivers
+# =============================================================
 
-# Other available GPIOs
-PC1  USER_GPIO7  OUTPUT OPENDRAIN HIGH GPIO(7)  # PC1: I2S1_MCK, ETH_MII_RXD2, FMC_SDNE1, EVENT-OUT
-PB11 USER_GPIO10 OUTPUT OPENDRAIN HIGH GPIO(10) # PB11: I2S2_WS, ETH_MII_TX_EN, ETH_RMII_TX_EN, EVENT-OUT, FMC_SDNRAS, TIM2_CH4
-PC2  USER_GPIO11 OUTPUT OPENDRAIN HIGH GPIO(11) # PC2: I2S2_CK, ETH_MII_TXD2, FMC_SDNE0, EVENT-OUT
-PC3  USER_GPIO12 OUTPUT OPENDRAIN HIGH GPIO(12) # PC3: I2S2_SDI, ETH_MII_TX_CLK, ETH_RMII_TX_EN, EVENT-OUT, FMC_SDCLK
-PF3  USER_GPIO2  OUTPUT OPENDRAIN HIGH GPIO(2)  # PF3: EVENT-OUT, FMC_A3, SPI5_SCK
-PF5  USER_GPIO3  OUTPUT OPENDRAIN HIGH GPIO(3)  # PF5: EVENT-OUT, FMC_A5, SPI5_MISO
-PF10 USER_GPIO4  OUTPUT OPENDRAIN HIGH GPIO(4)  # PF10: EVENT-OUT, FMC_INTR, TIM15_CH1
-PF4  USER_GPIO15 OUTPUT OPENDRAIN HIGH GPIO(15) # PF4: EVENT-OUT, FMC_A4, SPI5_MOSI
-PG0  USER_GPIO16 OUTPUT OPENDRAIN HIGH GPIO(16) # PG0: EVENT-OUT, FMC_A10, LCD_R3
-PG1  USER_GPIO17 OUTPUT OPENDRAIN HIGH GPIO(17) # PG1: EVENT-OUT, FMC_A11, LCD_R4
-PG4  USER_GPIO18 OUTPUT OPENDRAIN HIGH GPIO(18) # PG4: EVENT-OUT, FMC_A14, LCD_B0
-PG5  USER_GPIO19 OUTPUT OPENDRAIN HIGH GPIO(19) # PG5: EVENT-OUT, FMC_A15, LCD_B1
-PG8  USER_GPIO20 OUTPUT OPENDRAIN HIGH GPIO(20) # PG8: EVENT-OUT, FMC_SDCLK, LCD_R6
-PG9  USER_GPIO21 OUTPUT OPENDRAIN HIGH GPIO(21) # PG9: EVENT-OUT, FMC_NE2, LCD_R7
-PG10 USER_GPIO22 OUTPUT OPENDRAIN HIGH GPIO(22) # PG10: EVENT-OUT, FMC_NE3, LCD_G4
-PG12 USER_GPIO23 OUTPUT OPENDRAIN HIGH GPIO(23) # PG12: EVENT-OUT, FMC_NE4, LCD_B4
-PG13 USER_GPIO24 OUTPUT OPENDRAIN HIGH GPIO(24) # PG13: EVENT-OUT, FMC_A24, LCD_VSYNC
-PG14 USER_GPIO25 OUTPUT OPENDRAIN HIGH GPIO(25) # PG14: EVENT-OUT, FMC_A25, LCD_CLK
-PG15 USER_GPIO26 OUTPUT OPENDRAIN HIGH GPIO(26) # PG15: EVENT-OUT, FMC_SDNCAS, LCD_R3
-PD5  USER_GPIO27 OUTPUT OPENDRAIN HIGH GPIO(27) # PD5: USART2_TX, CAN1_TX, FMC_NWE, HRTIM_EEV3, EVENT-OUT
-PD6  USER_GPIO28 OUTPUT OPENDRAIN HIGH GPIO(28) # PD6: SPI3_MOSI, USART2_RX, CAN2_RX, I2S3_SDO, SDMMC2_CK, EVENT-OUT
-PD7  USER_GPIO29 OUTPUT OPENDRAIN HIGH GPIO(29) # PD7: SPI1_MOSI, I2S1_SDO, USART2_CK, SDMMC2_CMD, EVENT-OUT
-PC13 USER_GPIO30 OUTPUT OPENDRAIN HIGH GPIO(30) # PC13: EVENT-OUT
-PF2  GPS_PPS_IN INPUT FLOATING                 # PPS del GPS Ublox (M9N)
-PC14 USER_GPIO32 OUTPUT OPENDRAIN HIGH GPIO(32) # PC14: EVENT-OUT
-PE5  USER_GPIO33 OUTPUT OPENDRAIN HIGH GPIO(33) # PE5: DCMI_D6, DFSDM_CKIN3, FMC_A21, LCD_G0, SAI1_CK2, SAI1_SCK_A, SAI4_CK2, SAI4_SCK_A, SPI4_MISO, TIM15_CH1, TRACED2, EVENT-OUT
-PE6  USER_GPIO34 OUTPUT OPENDRAIN HIGH GPIO(34) # PE6: DCMI_D7, FMC_A22, LCD_G1, SAI1_D1, SAI1_SD_A, SAI2_MCK_B, SAI4_D1, SAI4_SD_A, SPI4_MOSI, TIM15_CH2, TIM1_BKIN2, TRACED3, EVENT-OUT
-PE4  USER_GPIO36 OUTPUT OPENDRAIN HIGH GPIO(36) # PE4: ADC1_INP15, ADC2_INP15, DFSDM_DATIN3, FMC_A20, LCD_G2, SAI1_D2, SAI4_D2, SPI4_MOSI, TIM15_CH2, TIM1_BKIN, TRACED1, EVENT-OUT
+# Pines chip-select dedicados.
+PD14 IMU_CS CS
+PG2  MAG_CS CS
+PG3  BMP581_CS CS
 
-# USB OTG_FS configuration (CN13 connector)
-PA11 OTG_FS_DM OTG1
-PA12 OTG_FS_DP OTG1
-PA9  VBUS INPUT OPENDRAIN      # Now free for your other use
-PA10 USB_FS_ID INPUT          # Now free for your other use
-
-
-# --- SECCIÓN DE SENSORES PERSONALIZADOS ---
-
-# 1. Configuración de Pines (GPIO)
-# PD14 como chip-select para el IMU SPI
-PD14 IMU_CS CS  # Primero definimos el pin físico
-PG2  MAG_CS CS  # CS dedicado al magnetómetro MMC5983-B en SPI1
-
-# 2. Configuración de Buses y Dispositivos
-# (Asegúrate de que SPI1 e I2C1 hayan sido definidos más arriba en el archivo)
-
-# Definimos el ICM en el bus SPI1
+# Dispositivos SPI.
 SPIDEV icm42688 SPI1 DEVID1 IMU_CS MODE3 2*MHZ 8*MHZ
 SPIDEV mmc5983  SPI1 DEVID2 MAG_CS MODE0 1*MHZ 1*MHZ
-SPIDEV sdcard   SPI3 DEVID1 SDCARD_CS MODE0 400*KHZ 25*MHZ
+SPIDEV bmp581   SPI1 DEVID3 BMP581_CS MODE3 7.5*MHZ 12*MHZ
 
-# 3. Declaración de Drivers
-# IMU (Usa el driver Invensensev3 para el ICM-42688-P)
+# IMUs.
 IMU Invensensev3 SPI:icm42688 ROTATION_NONE
-# IMU extra (ICM20948 por I2C en dirección 0x68; cambia a 0x69 si AD0 está a VCC)
+# IMU extra por I2C en 0x68 (usar 0x69 si AD0 esta en alto).
 IMU Invensensev2 I2C:0:0x68 ROTATION_NONE
 
-# COMPASS integrado en el ICM20948 (AK09916 interno, bus I2C)
+# Dispositivos de compas.
 COMPASS AK09916:probe_ICM20948_I2C 0 ROTATION_NONE
 COMPASS MMC5XX3 SPI:mmc5983 false ROTATION_NONE
 define AP_COMPASS_PROBING_ENABLED 1
 
-# filesystem setup on sdcard (FATFS over SPI)
-define HAL_OS_FATFS_IO 1
-
-# BARO (Usa el driver BMP581 en el bus I2C1, índice 0)
-BARO BMP581 I2C:0:0x47
-BARO BMP581 I2C:0:0x46
-
-# prototypes may have no baro
+# Barometro.
+BARO BMP581 SPI:bmp581
+# Permite arranque en prototipos sin barometro.
 define HAL_BARO_ALLOW_INIT_NO_BARO 1
 
+# Valor por defecto de INS fast sample.
 define HAL_DEFAULT_INS_FAST_SAMPLE 3
 
-# --- FIN DE SENSORES ---
+# =============================================================
+# 9) GPIO de usuario y entradas especiales
+# =============================================================
+
+# Salidas de proposito general.
+PC1  USER_GPIO7  OUTPUT OPENDRAIN HIGH GPIO(7)
+PB11 USER_GPIO10 OUTPUT OPENDRAIN HIGH GPIO(10)
+PC2  USER_GPIO11 OUTPUT OPENDRAIN HIGH GPIO(11)
+PC3  USER_GPIO12 OUTPUT OPENDRAIN HIGH GPIO(12)
+PF3  USER_GPIO2  OUTPUT OPENDRAIN HIGH GPIO(2)
+PF5  USER_GPIO3  OUTPUT OPENDRAIN HIGH GPIO(3)
+PF10 USER_GPIO4  OUTPUT OPENDRAIN HIGH GPIO(4)
+PF4  USER_GPIO15 OUTPUT OPENDRAIN HIGH GPIO(15)
+PG0  USER_GPIO16 OUTPUT OPENDRAIN HIGH GPIO(16)
+PG1  USER_GPIO17 OUTPUT OPENDRAIN HIGH GPIO(17)
+PG4  USER_GPIO18 OUTPUT OPENDRAIN HIGH GPIO(18)
+PG5  USER_GPIO19 OUTPUT OPENDRAIN HIGH GPIO(19)
+PG8  USER_GPIO20 OUTPUT OPENDRAIN HIGH GPIO(20)
+PG9  USER_GPIO21 OUTPUT OPENDRAIN HIGH GPIO(21)
+PG10 USER_GPIO22 OUTPUT OPENDRAIN HIGH GPIO(22)
+PG12 USER_GPIO23 OUTPUT OPENDRAIN HIGH GPIO(23)
+PG13 USER_GPIO24 OUTPUT OPENDRAIN HIGH GPIO(24)
+PG14 USER_GPIO25 OUTPUT OPENDRAIN HIGH GPIO(25)
+PG15 USER_GPIO26 OUTPUT OPENDRAIN HIGH GPIO(26)
+PD7  USER_GPIO29 OUTPUT OPENDRAIN HIGH GPIO(29)
+PC13 USER_GPIO30 OUTPUT OPENDRAIN HIGH GPIO(30)
+PC14 USER_GPIO32 OUTPUT OPENDRAIN HIGH GPIO(32)
+PE5  USER_GPIO33 OUTPUT OPENDRAIN HIGH GPIO(33)
+PE6  USER_GPIO34 OUTPUT OPENDRAIN HIGH GPIO(34)
+PE4  USER_GPIO36 OUTPUT OPENDRAIN HIGH GPIO(36)
+
+# Entrada PPS de GPS.
+PF2  GPS_PPS_IN INPUT FLOATING
