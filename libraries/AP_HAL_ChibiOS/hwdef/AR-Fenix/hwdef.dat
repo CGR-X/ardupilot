@@ -1,0 +1,297 @@
+# archivo de definicion hw para chibios_hwdef.py
+# objetivo: AR-Fenix (STM32H753)
+
+# =============================================================
+# 1) Identidad de placa y reloj
+# =============================================================
+
+MCU STM32H7xx STM32H753xx
+APJ_BOARD_ID AP_HW_AR_FENIX
+
+OSCILLATOR_HZ 16000000
+
+FLASH_SIZE_KB 2048
+
+# =============================================================
+# 2) Memoria, almacenamiento y runtime del kernel
+# =============================================================
+
+# Ajuste de stack para H7.
+MAIN_STACK 0x800
+IDLE_STACK 0x400
+define HAL_STORAGE_THREAD_STACK_SIZE 8192
+
+# Timer de sistema ChibiOS.
+STM32_ST_USE_TIMER 12
+define CH_CFG_ST_RESOLUTION 16
+
+# Mapa de memoria flash.
+FLASH_RESERVE_START_KB 128
+# Ubica storage en el ultimo sector para dejar ~1.75MB al firmware.
+STORAGE_FLASH_PAGE 14
+define HAL_STORAGE_SIZE 16384
+define HAL_STORAGE_RESERVE_FULL_SECTOR 1
+
+# Pone pines en LOW por defecto para reducir riesgo ESD en arranque.
+DEFAULTGPIO OUTPUT LOW PULLDOWN
+
+# =============================================================
+# 3) Debug, LED y pines USB
+# =============================================================
+
+# Debug SWD.
+PA13 JTMS-SWDIO SWD
+PA14 JTCK-SWCLK SWD
+
+# Pines USB OTG_FS.
+PA11 OTG_FS_DM OTG1
+PA12 OTG_FS_DP OTG1
+PA9  VBUS INPUT OPENDRAIN
+PA10 USB_FS_ID INPUT
+
+# =============================================================
+# 4) Mapeo Buses de Comunicacion
+#    Bloques: I2C, SPI, USART/UART, SDMMC1 y FDCAN2
+# =============================================================
+
+# ---------------------------------------------------------------------
+# I2C buses
+# ---------------------------------------------------------------------
+PB8  I2C1_SCL I2C1
+PB9  I2C1_SDA I2C1
+
+PF1  I2C2_SCL I2C2
+PF0  I2C2_SDA I2C2
+
+PF14 I2C4_SCL I2C4
+PF15 I2C4_SDA I2C4
+
+I2C_ORDER I2C1 I2C2 I2C4
+define HAL_I2C_INTERNAL_MASK 1
+
+# ---------------------------------------------------------------------
+# SPI buses
+# ---------------------------------------------------------------------
+PA5  SPI1_SCK  SPI1
+PA6  SPI1_MISO SPI1
+PA7  SPI1_MOSI SPI1
+
+PE2  SPI4_SCK  SPI4
+PE5  SPI4_MISO SPI4
+PE6  SPI4_MOSI SPI4
+
+PF7  SPI5_SCK  SPI5
+PF8  SPI5_MISO SPI5
+PF9  SPI5_MOSI SPI5
+
+SPI_ORDER SPI1 SPI4 SPI5
+
+PE3  IMU1_CS  CS
+PE4  BARO1_CS CS
+PF6  MAG1_CS  CS
+PA4  IMU2_CS  CS
+PG10 BARO2_CS CS
+PG5 EXTRA_CS1 CS
+PG6 EXTRA_CS2 CS
+PG7 EXTRA_CS3 CS
+
+# ---------------------------------------------------------------------
+# USART / UART
+# ---------------------------------------------------------------------
+# Nota: el orden define SERIALx en ArduPilot. Ajustarlo si queres otro
+# mapeo logico de puertos.
+SERIAL_ORDER OTG1 USART1 USART2 USART3 UART4 USART6 UART7 UART8
+
+PB14 USART1_TX USART1
+PB15 USART1_RX USART1
+
+PA2  USART2_TX USART2
+PA3  USART2_RX USART2
+
+PD8  USART3_TX USART3
+PD9  USART3_RX USART3
+
+PD1  UART4_TX UART4
+PD0  UART4_RX UART4
+
+PG14 USART6_TX USART6
+PG9  USART6_RX USART6
+
+PE8  UART7_TX UART7
+PE7  UART7_RX UART7
+
+PE1  UART8_TX UART8
+PE0  UART8_RX UART8
+
+# ---------------------------------------------------------------------
+# SDMMC1 - microSD 4-bit
+# ---------------------------------------------------------------------
+PC12 SDMMC1_CK  SDMMC1
+PD2  SDMMC1_CMD SDMMC1
+PC8  SDMMC1_D0  SDMMC1
+PC9  SDMMC1_D1  SDMMC1
+PC10 SDMMC1_D2  SDMMC1
+PC11 SDMMC1_D3  SDMMC1
+
+SDMMC_ORDER SDMMC1
+
+# Configuracion de filesystem en SD (FATFS sobre SDMMC1)
+define HAL_OS_FATFS_IO 1
+define FATFS_HAL_DEVICE SDCD1
+
+# ---------------------------------------------------------------------
+# CAN / FDCAN
+# En hwdef de ArduPilot se suele nombrar como CAN2 aunque el periférico
+# del STM32H7 sea FDCAN2.
+# ---------------------------------------------------------------------
+PB12 CAN2_RX CAN2
+PB13 CAN2_TX CAN2
+
+CAN_ORDER 2
+
+# =====================================================================
+# 5) PWM outputs
+# =====================================================================
+
+PE9  TIM1_CH1  TIM1  PWM(1)  GPIO(50)
+PE11 TIM1_CH2  TIM1  PWM(2)  GPIO(51)
+PE13 TIM1_CH3  TIM1  PWM(3)  GPIO(52)
+PE14 TIM1_CH4  TIM1  PWM(4)  GPIO(53)
+
+PD12 TIM4_CH1  TIM4  PWM(5)  GPIO(54)
+PD13 TIM4_CH2  TIM4  PWM(6)  GPIO(55)
+PD14 TIM4_CH3  TIM4  PWM(7)  GPIO(56)
+PD15 TIM4_CH4  TIM4  PWM(8)  GPIO(57)
+
+# PWM extra
+PB4  TIM3_CH1  TIM3  PWM(9)   GPIO(58)
+PB5  TIM3_CH2  TIM3  PWM(10)  GPIO(59)
+PB0  TIM3_CH3  TIM3  PWM(11)  GPIO(60)
+PB1  TIM3_CH4  TIM3  PWM(12)  GPIO(61)
+
+# =============================================================
+# 6) ADC / Monitoreo de energia
+# =============================================================
+
+PC4  BATT_VOLTAGE_SENS  ADC1_INP4  ADC1
+PC5  BATT_CURRENT_SENS  ADC1_INP8  ADC1
+
+define HAL_BATT_VOLT_PIN  4
+define HAL_BATT_CURR_PIN  8
+
+define HAL_BATT_VOLT_SCALE  4.3
+define HAL_BATT_CURR_SCALE  10
+
+# Evita conflicto con DMA de USART1_RX (DMA1/stream0).
+define STM32_ADC_ADC12_DMA_STREAM STM32_DMA_STREAM_ID(1, 7)
+
+# =============================================================
+# 7) Definicion de Sensores 
+# =============================================================
+
+# Dispositivos SPI1
+# IMU1 - ICM42688-P
+SPIDEV icm42688 SPI1 DEVID1 IMU1_CS MODE3 2*MHZ 8*MHZ
+IMU Invensensev3 SPI:icm42688 ROTATION_NONE
+
+# MAG1 - MMC5983MA
+SPIDEV mmc5983  SPI1 DEVID2 MAG1_CS MODE0 1*MHZ 1*MHZ
+COMPASS MMC5XX3 SPI:mmc5983 false ROTATION_NONE
+
+# BARO1 - BMP581
+SPIDEV bmp581   SPI1 DEVID3 BARO1_CS MODE3 7.5*MHZ 12*MHZ
+BARO BMP581 SPI:bmp581
+
+# Dispositivos SPI4
+# IMU2 - ASM330LHH
+SPIDEV asm330   SPI4 DEVID4 IMU2_CS MODE3 1*MHZ 10*MHZ
+IMU ASM330 SPI:asm330 ROTATION_NONE
+
+# BARO2 - BMP581
+SPIDEV bmp581_2 SPI4 DEVID5 BARO2_CS MODE3 7.5*MHZ 12*MHZ
+BARO BMP581 SPI:bmp581_2
+
+# Dispositivos I2C1
+# MAG2 - MMC5983MA
+COMPASS MMC5XX3 I2C:0:0x30 false ROTATION_NONE
+define AP_COMPASS_PROBING_ENABLED 1
+
+# IMU3 - ASM330
+IMU ASM330   I2C:0:0x6A ROTATION_NONE
+
+# Valor por defecto de INS fast sample.
+define HAL_DEFAULT_INS_FAST_SAMPLE 3
+
+# Entrada PPS de GPS.
+PF2  GPS_PPS_IN INPUT FLOATING
+
+# =============================================================
+# 7) Definicion de GPIO
+# =============================================================
+
+# GPIO de proposito general (libres para uso del usuario)
+# Configurados como OUTPUT OPENDRAIN HIGH por seguridad al arranque
+
+# Puerto A
+PA0  USER_GPIO1  OUTPUT OPENDRAIN HIGH GPIO(1)
+PA1  USER_GPIO2  OUTPUT OPENDRAIN HIGH GPIO(2)
+PA8  USER_GPIO3  OUTPUT OPENDRAIN HIGH GPIO(3)
+
+# Puerto B
+PB2  USER_GPIO4  OUTPUT OPENDRAIN HIGH GPIO(4)
+PB3  USER_GPIO5  OUTPUT OPENDRAIN HIGH GPIO(5)
+PB6  USER_GPIO6  OUTPUT OPENDRAIN HIGH GPIO(6)
+PB7  USER_GPIO7  OUTPUT OPENDRAIN HIGH GPIO(7)
+PB10 USER_GPIO8  OUTPUT OPENDRAIN HIGH GPIO(8)
+PB11 USER_GPIO9  OUTPUT OPENDRAIN HIGH GPIO(9)
+
+# Puerto C
+PC0  USER_GPIO10 OUTPUT OPENDRAIN HIGH GPIO(10)
+PC1  USER_GPIO11 OUTPUT OPENDRAIN HIGH GPIO(11)
+PC2  USER_GPIO12 OUTPUT OPENDRAIN HIGH GPIO(12)
+PC3  USER_GPIO13 OUTPUT OPENDRAIN HIGH GPIO(13)
+PC6  USER_GPIO14 OUTPUT OPENDRAIN HIGH GPIO(14)
+PC7  USER_GPIO15 OUTPUT OPENDRAIN HIGH GPIO(15)
+PC13 USER_GPIO16 OUTPUT OPENDRAIN HIGH GPIO(16)
+PC14 USER_GPIO17 OUTPUT OPENDRAIN HIGH GPIO(17)
+PC15 USER_GPIO18 OUTPUT OPENDRAIN HIGH GPIO(18)
+
+# Puerto D
+PD3  USER_GPIO19 OUTPUT OPENDRAIN HIGH GPIO(19)
+PD4  USER_GPIO20 OUTPUT OPENDRAIN HIGH GPIO(20)
+PD5  USER_GPIO21 OUTPUT OPENDRAIN HIGH GPIO(21)
+PD6  USER_GPIO22 OUTPUT OPENDRAIN HIGH GPIO(22)
+PD7  USER_GPIO23 OUTPUT OPENDRAIN HIGH GPIO(23)
+PD10 USER_GPIO24 OUTPUT OPENDRAIN HIGH GPIO(24)
+PD11 USER_GPIO25 OUTPUT OPENDRAIN HIGH GPIO(25)
+
+# Puerto E
+PE10 USER_GPIO26 OUTPUT OPENDRAIN HIGH GPIO(26)
+PE12 USER_GPIO27 OUTPUT OPENDRAIN HIGH GPIO(27)
+PE15 USER_GPIO28 OUTPUT OPENDRAIN HIGH GPIO(28)
+
+# Puerto F
+PF3  USER_GPIO29 OUTPUT OPENDRAIN HIGH GPIO(29)
+PF4  USER_GPIO30 OUTPUT OPENDRAIN HIGH GPIO(30)
+PF5  USER_GPIO31 OUTPUT OPENDRAIN HIGH GPIO(31)
+PF10 USER_GPIO32 OUTPUT OPENDRAIN HIGH GPIO(32)
+PF11 USER_GPIO33 OUTPUT OPENDRAIN HIGH GPIO(33)
+PF12 USER_GPIO34 OUTPUT OPENDRAIN HIGH GPIO(34)
+PF13 USER_GPIO35 OUTPUT OPENDRAIN HIGH GPIO(35)
+
+# Puerto G
+PG0  USER_GPIO36 OUTPUT OPENDRAIN HIGH GPIO(36)
+PG1  USER_GPIO37 OUTPUT OPENDRAIN HIGH GPIO(37)
+PG2  USER_GPIO38 OUTPUT OPENDRAIN HIGH GPIO(38)
+PG3  USER_GPIO39 OUTPUT OPENDRAIN HIGH GPIO(39)
+PG4  USER_GPIO40 OUTPUT OPENDRAIN HIGH GPIO(40)
+PG8  USER_GPIO41 OUTPUT OPENDRAIN HIGH GPIO(41)
+PG11 USER_GPIO42 OUTPUT OPENDRAIN HIGH GPIO(42)
+PG12 USER_GPIO43 OUTPUT OPENDRAIN HIGH GPIO(43)
+PG13 USER_GPIO44 OUTPUT OPENDRAIN HIGH GPIO(44)
+PG15 USER_GPIO45 OUTPUT OPENDRAIN HIGH GPIO(45)
+
+
+
+
+
